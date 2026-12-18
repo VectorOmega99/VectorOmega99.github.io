@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Case study: rolling back an AI support bot, and rebuilding it to 97% — Supratim Pal</title>
+<meta name="description" content="How a retrieval-grounded rebuild, a 1,130-question test set and a two-model check took a stockbroker's support bot from 65% to 97% correct.">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+  <a class="name" href="../">Supratim Pal</a>
+  <nav><a href="../#work">Work</a><a href="../#contact">Contact</a></nav>
+</div></header>
+
+<main class="wrap">
+  <p class="kicker">Case study · AI product · Stockbroking</p>
+  <h1>Rolling back an AI support bot, and rebuilding it to 97% accuracy</h1>
+  <p class="lead">Our first AI support bot made things up, so we pulled it. The rebuild answered only from approved sources, was tested on 1,130 real questions before launch, and cut support tickets per daily user by 65%.</p>
+
+  <div class="stats">
+    <div class="stat"><b>65% → 97%</b><span>correct answers on the test set</span></div>
+    <div class="stat"><b>~20% → ~0</b><span>made-up answers</span></div>
+    <div class="stat"><b>~50%</b><span>of chats fully resolved by the bot</span></div>
+    <div class="stat"><b>−65%</b><span>support tickets per daily active user</span></div>
+  </div>
+
+  <h2>The problem</h2>
+  <p>At a large Indian stockbroker, the first release of our AI support bot answered confidently and wrongly. It quoted refund rates that didn't exist, invented rules and precedents, and announced IT or exchange outages that weren't happening. It also misread intent: many customers who typed "ledger" actually meant a mutual fund redemption.</p>
+  <p>In a regulated business a wrong answer about money is worse than no answer. I rolled it back.</p>
+
+  <h2>What I found</h2>
+  <p>The model wasn't the core problem. It had no single source of truth, and nothing measured its answers before customers saw them. So the rebuild was about grounding and evaluation, not a better prompt.</p>
+
+  <h2>The rebuild</h2>
+  <div class="flow" aria-label="How a customer question is answered">
+    <span class="box">Customer question</span><span class="arr">→</span>
+    <span class="box">Retrieve from 13,000+ approved processes</span><span class="arr">→</span>
+    <span class="box">Model 1 drafts the answer</span><span class="arr">→</span>
+    <span class="box key">Model 2 checks for conflicts</span><span class="arr">→</span>
+    <span class="box">Answer, or raise a support ticket</span>
+  </div>
+  <ul class="clean">
+    <li><b>One source of truth.</b> Answers come only from 13,000+ canonical processes written by compliance, legal, IT and product. If the sources don't cover a question, the bot creates a support ticket instead of guessing.</li>
+    <li><b>A test set before launch.</b> 1,130 real questions across ledger, transactions, onboarding status, documents, order guidance, square-off, bank changes, SIPs, redemptions, reactivation and charts. Every version was measured on it before going live.</li>
+    <li><b>Two models, two jobs.</b> Gemini drafts answers for up to about 80% of queries; Claude checks each draft for conflicts with the sources and handles what it can of the rest.</li>
+    <li><b>A review loop.</b> Flagged chats were reviewed the next day: daily at first, later fortnightly.</li>
+  </ul>
+
+  <h2>Results</h2>
+  <table>
+    <tr><th>Measure</th><th>First release</th><th>Rebuild</th></tr>
+    <tr><td>Correct answers on the 1,130-question test set</td><td>~65%</td><td>~97%</td></tr>
+    <tr><td>Made-up answers</td><td>~20%</td><td>near zero</td></tr>
+    <tr><td>Chats fully resolved by the bot</td><td>—</td><td>~50%</td></tr>
+    <tr><td>Support tickets per daily active user</td><td>baseline</td><td>−18% in the first month, −65% overall</td></tr>
+  </table>
+  <div class="callout"><b>Why did tickets fall 65% when the bot resolved only half of chats?</b> Mainly fewer repeat contacts: customers stopped coming back with the same question. The rest came from self-serve design, with guided, tagged questions customers tap instead of type, and a guide icon in the app.</div>
+
+  <h2>What I learned</h2>
+  <ul class="clean">
+    <li><b>Roll back fast.</b> A confident wrong answer costs more trust than a slow right one.</li>
+    <li><b>Evaluation is the product.</b> The test set gave everyone, from compliance to engineering, one shared definition of a good answer.</li>
+    <li><b>Design the fallback first.</b> "I'll raise a ticket for you" is a feature, not a failure.</li>
+  </ul>
+
+  <p class="note">My role: product manager for the bot. I owned the rollback decision, the evaluation design and test set, the guardrails and fallback, and the launch metrics. Figures are from my CV; no internal material is shown.</p>
+  <p><a href="../">← Back to all work</a></p>
+</main>
+
+<footer class="site"><div class="wrap">Supratim Pal · <a href="mailto:supratim.pal1993@gmail.com">Email</a></div></footer>
+</body>
+</html>

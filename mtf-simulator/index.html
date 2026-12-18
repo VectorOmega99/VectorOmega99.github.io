@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Margin-shortfall and square-off simulator — Supratim Pal</title>
+<meta name="description" content="A prototype from a teardown of margin trading at three Indian brokers: a live shortfall countdown and the order in which positions would be sold.">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:16px 0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  label{display:block;font-size:13.5px;color:var(--muted);margin-bottom:4px}
+  input,select{width:100%;font:inherit;font-size:15.5px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+  input[type=range]{padding:0;accent-color:var(--accent)}
+  .pos input{padding:6px 8px;font-size:14.5px}
+  .pos td,.pos th{padding:6px 4px;border-bottom:none}
+  .pos .x{background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;padding:0 4px}
+  button.add{font:inherit;font-size:14.5px;background:none;border:1px dashed var(--line);border-radius:8px;padding:6px 12px;color:var(--accent);cursor:pointer}
+  .big{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px;margin:14px 0}
+  .big div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .big b{display:block;font:700 19px/1.25 var(--serif)}
+  .big span{font-size:13px;color:var(--muted)}
+  .big .bad,.big .good{grid-column:1/-1;order:-1}
+  .big .bad{border-color:var(--warn);background:var(--warn-soft)} .big .bad b{color:var(--warn)}
+  .big .good{border-color:var(--ok);background:var(--ok-soft)} .big .good b{color:var(--ok)}
+  .bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0}
+  .bar i{display:block;height:100%;background:var(--warn)}
+  .count{font:700 20px/1.3 var(--serif)}
+  tr.pick td{background:var(--accent-soft)}
+  .scroll{overflow-x:auto}
+  .pos-wrap{overflow-x:auto} .pos{min-width:560px}
+</style>
+</head>
+<body>
+<header class="site"><div class="wrap">
+  <a class="name" href="../">Supratim Pal</a>
+  <nav><a href="../#work">Work</a><a href="../#contact">Contact</a></nav>
+</div></header>
+
+<main class="wrap">
+  <p class="kicker">Live prototype · Margin trading facility (MTF)</p>
+  <h1>What happens when your margin falls short?</h1>
+  <p class="lead">With MTF the broker funds part of your position. When prices fall, your own money in the trade can drop below the margin required, and if you don't top up in time the broker sells. In my teardown of three Indian brokers, none published the order in which it sells. This prototype shows both: how long you have to act, and what gets sold under different policies.</p>
+
+  <div class="callout"><b>Educational prototype.</b> Simplified maths and made-up numbers, not investment advice. Real rules, margins, interest and timelines vary by broker and stock; check your broker's policy.</div>
+
+  <h2>1. Your positions</h2>
+  <div class="panel">
+    <div class="pos-wrap"><table class="pos" id="pos">
+      <thead><tr><th>Position</th><th>Quantity</th><th>Buy price (₹)</th><th>Price now (₹)</th><th>Margin %</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <button class="add" id="add">+ Add a position</button>
+    <p class="note">Margin % is the share of the position you fund yourself; the broker lends the rest.</p>
+  </div>
+
+  <div class="panel grid">
+    <div><label for="move">Market move on all prices: <b id="moveOut"></b></label><input id="move" type="range" min="-40" max="10" step="1" value="-12"></div>
+    <div><label for="rate">Interest on the funded part (% a year)</label><input id="rate" type="number" min="0" max="40" step="0.5" value="15"></div>
+    <div><label for="days">Days the funding has run</label><input id="days" type="number" min="0" max="365" step="1" value="30"></div>
+    <div><label for="window">Days your broker gives to top up</label><input id="window" type="number" min="0" max="30" step="1" value="3"></div>
+    <div><label for="since">Days since the shortfall began</label><input id="since" type="number" min="0" max="30" step="1" value="1"></div>
+  </div>
+
+  <h2>2. Where you stand</h2>
+  <div class="big" id="summary"></div>
+  <div class="panel" id="countdown"></div>
+
+  <h2>3. What would be sold</h2>
+  <div class="panel grid">
+    <div><label for="policy">The broker's square-off order</label><select id="policy"></select></div>
+  </div>
+  <div class="scroll"><table id="ladder"></table></div>
+  <p class="note" id="ladderNote"></p>
+
+  <h3>Same shortfall, four policies</h3>
+  <div class="scroll"><table id="compare"></table></div>
+  <p class="note">Selling a stock with a higher margin % frees more of the requirement per rupee sold, so that policy usually sells the least. It isn't always what the customer would choose. That is why the order should be published, and ideally chosen by the customer where the rules allow.</p>
+
+  <h2>The product calls behind this</h2>
+  <ul class="clean">
+    <li><b>A live shortfall countdown.</b> Show the exact amount to add and the time left, in the app, the moment a shortfall starts. Don't leave it to an email.</li>
+    <li><b>A published square-off ladder.</b> Show which positions would be sold, in which order and how much, before it happens.</li>
+    <li><b>For a production version:</b> live prices and each stock's actual margin, the broker's real rules and timelines, alerts, a one-tap top-up or pledge, and a compliance review of every word.</li>
+  </ul>
+  <p class="note">From a self-directed teardown of the MTF journeys at three Indian brokers (Oct 2026): pledge mechanics, collateral, interest, shortfall windows and square-off policy. Pricing had converged at about 15% a year; square-off order was published by none of the three.</p>
+  <p><a href="../">← Back to all work</a></p>
+</main>
+
+<footer class="site"><div class="wrap">Built by Supratim Pal with Claude. The maths runs in your browser; nothing you type is sent anywhere.</div></footer>
+
+<script src="sim.js"></script>
+<script>
+(function(){
+  const S = window.MTFSim;
+  let positions = [
+    {name:"Bank stock", qty:100, buy:1500, price:1500, marginPct:25},
+    {name:"IT stock", qty:60, buy:1800, price:1800, marginPct:30},
+    {name:"Auto stock", qty:200, buy:600, price:600, marginPct:40}
+  ];
+  const inr = v => (Math.round(v) < 0 ? "−₹" : "₹") + Math.abs(Math.round(v)).toLocaleString("en-IN");
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+  for (const [k, p] of Object.entries(S.POLICIES)) {
+    const o = document.createElement("option"); o.value = k; o.textContent = p.label; $("policy").appendChild(o);
+  }
+
+  function drawPositions(){
+    const tb = $("pos").querySelector("tbody");
+    tb.innerHTML = positions.map((p,i)=>`<tr>
+      <td><input data-i="${i}" data-k="name" value="${esc(p.name)}" aria-label="Position name"></td>
+      <td><input data-i="${i}" data-k="qty" type="number" min="0" step="1" value="${p.qty}" aria-label="Quantity"></td>
+      <td><input data-i="${i}" data-k="buy" type="number" min="0" step="0.05" value="${p.buy}" aria-label="Buy price"></td>
+      <td><input data-i="${i}" data-k="price" type="number" min="0" step="0.05" value="${p.price}" aria-label="Price now"></td>
+      <td><input data-i="${i}" data-k="marginPct" type="number" min="5" max="100" step="1" value="${p.marginPct}" aria-label="Margin percent"></td>
+      <td><button class="x" data-del="${i}" aria-label="Remove">×</button></td></tr>`).join("");
+  }
+
+  function num(id){ const v = parseFloat($(id).value); return isNaN(v) ? 0 : v; }
+
+  function render(){
+    const move = num("move");
+    $("moveOut").textContent = (move > 0 ? "+" : "") + move + "%";
+    const st = S.compute(positions, {move, ratePct:num("rate"), days:num("days")});
+    const short = st.shortfall > 0.5;
+    $("summary").innerHTML = `
+      <div><b>${inr(st.mv)}</b><span>market value now</span></div>
+      <div><b>${inr(st.loan)}</b><span>owed to the broker, incl. ${inr(st.interest)} interest</span></div>
+      <div><b>${inr(st.equity)}</b><span>your money in the trade</span></div>
+      <div><b>${inr(st.required)}</b><span>margin required</span></div>
+      <div class="${short ? "bad" : "good"}"><b>${short ? inr(st.shortfall) : inr(st.equity - st.required)}</b><span>${short ? "shortfall to cover" : "margin to spare"}</span></div>`;
+
+    const win = num("window"), since = Math.min(num("since"), win);
+    if (!short) {
+      $("countdown").innerHTML = `<div class="count">No shortfall</div><p class="note">Try a bigger market fall, more days of interest or a lower margin % to see when a shortfall starts.</p>`;
+    } else {
+      const leftDays = Math.max(0, win - num("since"));
+      const pct = win > 0 ? Math.min(100, 100 * since / win) : 100;
+      $("countdown").innerHTML = leftDays > 0
+        ? `<div class="count">${leftDays} day${leftDays === 1 ? "" : "s"} left to add ${inr(st.shortfall)}</div><div class="bar"><i style="width:${pct}%"></i></div><p class="note">Add funds or pledge more holdings within the window, or the positions below are sold in the broker's order.</p>`
+        : `<div class="count">Time's up: the broker can sell now</div><div class="bar"><i style="width:100%"></i></div><p class="note">The shortfall of ${inr(st.shortfall)} was not covered within ${win} day${win === 1 ? "" : "s"}.</p>`;
+    }
+
+    const pick = $("policy").value;
+    const L = S.ladder(st, pick);
+    if (!short) {
+      $("ladder").innerHTML = ""; $("ladderNote").textContent = "Nothing would be sold."; $("compare").innerHTML = ""; return;
+    }
+    $("ladder").innerHTML = `<tr><th>#</th><th>Sold</th><th>Quantity</th><th>Value</th><th>Shortfall left</th></tr>` +
+      L.steps.map((s,i)=>`<tr><td>${i+1}</td><td>${esc(s.name)}</td><td>${s.qty === s.ofQty ? "all " + s.ofQty : s.qty + " of " + s.ofQty}</td><td>${inr(s.value)}</td><td>${inr(s.left)}</td></tr>`).join("");
+    $("ladderNote").textContent = L.covered
+      ? `Total sold: ${inr(L.sold)}, across ${L.touched} position${L.touched === 1 ? "" : "s"}. Gain or loss booked on the sale: ${inr(L.realised)}.`
+      : `Even selling everything leaves ${inr(st.loan - st.mv)} still owed to the broker.`;
+
+    $("compare").innerHTML = `<tr><th>Policy</th><th>Value sold</th><th>Positions touched</th><th>Gain or loss booked</th></tr>` +
+      Object.entries(S.POLICIES).map(([k,p])=>{ const x = S.ladder(st,k);
+        return `<tr class="${k === pick ? "pick" : ""}"><td>${p.label}</td><td>${inr(x.sold)}</td><td>${x.touched}</td><td>${inr(x.realised)}</td></tr>`; }).join("");
+  }
+
+  $("pos").addEventListener("input", e => {
+    const t = e.target; if (!t.dataset.k) return;
+    const i = +t.dataset.i, k = t.dataset.k;
+    positions[i][k] = k === "name" ? t.value : (parseFloat(t.value) || 0);
+    render();
+  });
+  $("pos").addEventListener("click", e => {
+    const d = e.target.dataset.del; if (d === undefined) return;
+    positions.splice(+d, 1); drawPositions(); render();
+  });
+  $("add").addEventListener("click", () => {
+    positions.push({name:"New position", qty:50, buy:1000, price:1000, marginPct:30}); drawPositions(); render();
+  });
+  ["move","rate","days","window","since","policy"].forEach(id => $(id).addEventListener("input", render));
+  drawPositions(); render();
+})();
+</script>
+</body>
+</html>
